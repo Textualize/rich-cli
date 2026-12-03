@@ -1,3 +1,5 @@
+import json
+
 import click
 from click import Command
 from click.decorators import FC, Parameter
@@ -39,3 +41,27 @@ def test_duplicate_option_flags_raises_exception(monkeypatch):
 
     runner = CliRunner()
     runner.invoke(main)
+
+
+def test_read_utf8_json_with_bom(tmp_path):
+    from rich_cli.__main__ import main
+
+    source = tmp_path / "report.json"
+    source.write_text('{"title": "café"}', encoding="utf-8-sig")
+
+    result = CliRunner().invoke(main, [str(source)])
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"title": "café"}
+
+
+def test_render_truncated_utf8_bom_as_replacement_character(tmp_path):
+    from rich_cli.__main__ import main
+
+    source = tmp_path / "truncated.txt"
+    source.write_bytes(b"\xef\xbb")
+
+    result = CliRunner().invoke(main, ["--syntax", "--lexer", "text", str(source)])
+
+    assert result.exit_code == 0, result.output
+    assert result.output.strip() == "\ufffd"
