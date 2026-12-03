@@ -1,4 +1,5 @@
 import click
+import pytest
 from click import Command
 from click.decorators import FC, Parameter
 from click.testing import CliRunner
@@ -39,3 +40,42 @@ def test_duplicate_option_flags_raises_exception(monkeypatch):
 
     runner = CliRunner()
     runner.invoke(main)
+
+
+@pytest.mark.parametrize("words", ["rich t", "rich --csv t", "rich --syntax --rule t"])
+def test_fish_completes_resource_paths(words):
+    from rich_cli.__main__ import main
+
+    result = CliRunner().invoke(
+        main,
+        prog_name="rich",
+        env={"_RICH_COMPLETE": "fish_complete", "COMP_WORDS": words, "COMP_CWORD": "t"},
+    )
+    assert result.exit_code == 0
+    assert result.output.strip() == "file,t"
+
+
+@pytest.mark.parametrize(
+    ("words", "incomplete"),
+    [
+        ("rich --print t", "t"),
+        ("rich --rule t", "t"),
+        ("rich --inspect t", "t"),
+        ("rich --version t", "t"),
+        ("rich https://example.test/t", "https://example.test/t"),
+    ],
+)
+def test_fish_leaves_nonfile_resources_as_text(words, incomplete):
+    from rich_cli.__main__ import main
+
+    result = CliRunner().invoke(
+        main,
+        prog_name="rich",
+        env={
+            "_RICH_COMPLETE": "fish_complete",
+            "COMP_WORDS": words,
+            "COMP_CWORD": incomplete,
+        },
+    )
+    assert result.exit_code == 0
+    assert result.output.strip() == ""
