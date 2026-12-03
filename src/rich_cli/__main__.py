@@ -12,6 +12,7 @@ console = Console()
 error_console = Console(stderr=True)
 
 if TYPE_CHECKING:
+    from click.shell_completion import CompletionItem
     from rich.console import ConsoleOptions, RenderResult
     from rich.measure import Measurement
 
@@ -244,8 +245,32 @@ class RichCommand(click.Command):
         )
 
 
+def _complete_resource(
+    ctx: click.Context, param: click.Parameter, incomplete: str
+) -> List["CompletionItem"]:
+    # Syntax, JSON and Markdown take precedence over rule and inspect modes.
+    earlier_file_mode = any(
+        ctx.params.get(mode) for mode in ("syntax", "json", "markdown")
+    )
+    text_mode = ctx.params.get("_print") or (
+        not earlier_file_mode and (ctx.params.get("rule") or ctx.params.get("inspect"))
+    )
+    if (
+        text_mode
+        or ctx.params.get("version")
+        or incomplete.startswith(("http://", "https://"))
+    ):
+        return []
+    return click.Path().shell_complete(ctx, param, incomplete)
+
+
 @click.command(cls=RichCommand)
-@click.argument("resource", metavar="<PATH or TEXT or '-'>", default="")
+@click.argument(
+    "resource",
+    metavar="<PATH or TEXT or '-'>",
+    default="",
+    shell_complete=_complete_resource,
+)
 @click.option(
     "--print",
     "-p",
