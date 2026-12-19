@@ -103,7 +103,8 @@ def read_resource(path: str, lexer: Optional[str]) -> Tuple[str, Optional[str]]:
             return (sys.stdin.read(), None)
 
         with open(path, "rt", encoding="utf8", errors="replace") as resource_file:
-            text = resource_file.read()
+            # Decode first so a truncated BOM still becomes a replacement character.
+            text = resource_file.read().removeprefix("\ufeff")
         if not lexer:
             _, dot, ext = path.rpartition(".")
             if dot and ext:
@@ -785,7 +786,7 @@ def render_csv(
     )
     rows = iter(reader)
     if has_header:
-        header = next(rows)
+        header = next(rows, [])
         for column in header:
             table.add_column(column)
 
