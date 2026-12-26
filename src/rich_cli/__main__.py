@@ -753,6 +753,7 @@ def render_csv(
     import re
     from rich import box
     from rich.table import Table
+    from rich.align import Align
 
     is_number = re.compile(r"\-?[0-9]*?\.?[0-9]*?").fullmatch
 
@@ -804,6 +805,8 @@ def render_csv(
         table_column.style = "bold green"
         table_column.header_style = "bold green"
         if any("." in value for value in values):
+            if has_header:
+                table_column.header = Align.right(table_column.header)
             width = max(len(value.partition(".")[0]) for value in values)
             for row, value in zip(table_rows, values):
                 if value:

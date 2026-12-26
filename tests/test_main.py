@@ -51,6 +51,7 @@ def test_csv_aligns_decimal_points():
     )
 
     assert result.exit_code == 0
+    assert "  value " in result.output
     assert "  0.125 " in result.output
     assert " 12.5   " in result.output
     assert " -7     " in result.output
