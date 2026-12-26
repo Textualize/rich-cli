@@ -753,7 +753,7 @@ def render_csv(
     import re
     from rich import box
     from rich.table import Table
-    from operator import itemgetter
+    from rich.align import Align
 
     is_number = re.compile(r"\-?[0-9]*?\.?[0-9]*?").fullmatch
 
@@ -794,24 +794,28 @@ def render_csv(
         table_rows = table_rows[:head]
     elif tail is not None:
         table_rows = table_rows[-tail:]
-    for row in table_rows:
-        if row:
-            table.add_row(*row)
+    for index in range(min(map(len, table_rows), default=len(table.columns))):
+        if index == len(table.columns):
+            table.add_column()
+        values = [row[index] for row in table_rows]
+        if not all(is_number(value) for value in values):
+            continue
 
-    for index, table_column in enumerate(table.columns):
-        get_index = itemgetter(index)
-
-        for row in table_rows:
-            try:
-                value = get_index(row)
-                if value and not is_number(value):
-                    break
-            except Exception:
-                break
+        table_column = table.columns[index]
+        table_column.style = "bold green"
+        table_column.header_style = "bold green"
+        if any("." in value for value in values):
+            if has_header:
+                table_column.header = Align.right(table_column.header)
+            width = max(len(value.partition(".")[0]) for value in values)
+            for row, value in zip(table_rows, values):
+                if value:
+                    row[index] = " " * (width - len(value.partition(".")[0])) + value
         else:
             table_column.justify = "right"
-            table_column.style = "bold green"
-            table_column.header_style = "bold green"
+
+    for row in table_rows:
+        table.add_row(*row)
 
     return table
 
