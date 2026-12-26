@@ -39,3 +39,18 @@ def test_duplicate_option_flags_raises_exception(monkeypatch):
 
     runner = CliRunner()
     runner.invoke(main)
+
+
+def test_csv_aligns_decimal_points():
+    from rich_cli.__main__ import main
+
+    result = CliRunner().invoke(
+        main,
+        ["--csv", "--panel", "none", "-"],
+        input="name,value\none,0.125\ntwo,12.5\nthree,-7\n",
+    )
+
+    assert result.exit_code == 0
+    assert "  0.125 " in result.output
+    assert " 12.5   " in result.output
+    assert " -7     " in result.output
